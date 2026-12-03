@@ -32,6 +32,7 @@ export async function generateMetadata({
     en: "#baza_de_tratament — menu",
     bg: "#baza_de_tratament — меню",
     sr: "#baza_de_tratament — мени",
+    uk: "#baza_de_tratament — меню",
   };
 
   return {

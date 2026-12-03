@@ -1,7 +1,7 @@
 /**
  * The 14 allergens of Reg. (EU) 1169/2011, Annex II — a legal declaration for
  * any food or drink served on the premises. Stored as ids; the wording lives in
- * the app (src/lib/allergens.ts), which translates them into all four menu
+ * the app (src/lib/allergens.ts), which translates them into all five menu
  * languages, so a typo here cannot reach the guest.
  */
 export const ALLERGENS = [

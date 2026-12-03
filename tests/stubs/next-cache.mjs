@@ -1,6 +1,6 @@
 /**
  * `next/cache` stand-in. Records what the handlers asked to invalidate, so a test
- * can prove "the four locales and the menu tag were expired" without a Next server.
+ * can prove "the five locales and the menu tag were expired" without a Next server.
  */
 export const calls = { paths: [], tags: [], tagsWithOptions: [] };
 

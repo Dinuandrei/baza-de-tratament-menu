@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n";
 
 /** The languages the menu is published in, in the order they appear in the UI. */
-export const TARGET_LOCALES: Locale[] = ["en", "bg", "sr"];
+export const TARGET_LOCALES: Locale[] = ["en", "bg", "sr", "uk"];
 
 export type TranslatableItem = {
   name?: Partial<Record<Locale, string>> | null;

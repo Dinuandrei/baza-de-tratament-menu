@@ -60,7 +60,7 @@ describe("GET /api/preview", () => {
     assert.equal(draft.__isEnabled(), false, "a rejected secret must not enable draft mode");
   });
 
-  it("returns 400 for a language that is not one of the four", async () => {
+  it("returns 400 for a language that is not one of the five", async () => {
     for (const lang of ["xx", "ro-ro", "..", "%2F%2Fevil.com"]) {
       const response = await get(`?secret=test-preview&lang=${lang}`);
       assert.equal(response.status, 400, lang);

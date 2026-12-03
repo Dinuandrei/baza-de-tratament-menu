@@ -141,7 +141,7 @@ describe("needsTranslation", () => {
 });
 
 describe("i18n", () => {
-  it("accepts only the four lowercase locales", () => {
+  it("accepts only the five lowercase locales", () => {
     for (const locale of locales) assert.equal(isLocale(locale), true);
     for (const value of ["RO", "En", "BG", "xx", "", "ro ", "ro-ro", "română"]) {
       assert.equal(isLocale(value), false, `isLocale(${JSON.stringify(value)})`);
@@ -156,7 +156,7 @@ describe("i18n", () => {
     }
   });
 
-  it("translates every UI string into all four locales", () => {
+  it("translates every UI string into all five locales", () => {
     for (const [key, value] of Object.entries(t)) {
       for (const locale of locales) {
         assert.equal(typeof value[locale], "string", `${key}.${locale} must be a string`);

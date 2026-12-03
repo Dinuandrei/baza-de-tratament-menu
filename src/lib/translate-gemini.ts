@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n";
  *
  * Google Cloud Translation cannot be used with an API key at all: v2 and v3 both
  * answer 401 "API keys are not supported by this API" and demand OAuth2 or a
- * service account. Gemini accepts the key and handles all four menu languages,
+ * service account. Gemini accepts the key and handles all five menu languages,
  * which is why this adapter exists next to the Azure one.
  */
 
@@ -19,6 +19,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
   en: "English",
   bg: "Bulgarian",
   sr: "Serbian written in CYRILLIC script",
+  uk: "Ukrainian",
 };
 
 const MAX_ITEMS = 20;

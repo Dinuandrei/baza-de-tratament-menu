@@ -91,9 +91,15 @@ export function servingFor(item: Item, locale: Locale): string | undefined {
   return serving[locale] ?? serving.ro ?? serving.en;
 }
 
-const same = (value: string): Localized => ({ ro: value, en: value, bg: value, sr: value });
+const same = (value: string): Localized => ({ ro: value, en: value, bg: value, sr: value, uk: value });
 
-const l = (ro: string, en: string, bg: string, sr: string): Localized => ({ ro, en, bg, sr });
+const l = (ro: string, en: string, bg: string, sr: string, uk: string): Localized => ({
+  ro,
+  en,
+  bg,
+  sr,
+  uk,
+});
 
 /** Description in the two languages it is written in so far. */
 const d = (ro: string, en: string): Partial<Localized> => ({ ro, en });
@@ -101,7 +107,7 @@ const d = (ro: string, en: string): Partial<Localized> => ({ ro, en });
 const RAW_CATEGORIES: Category[] = [
   {
     id: "cafea",
-    name: l("Cafea", "Coffee", "Кафе", "Кафа"),
+    name: l("Cafea", "Coffee", "Кафе", "Кафа", "Кава"),
     items: [
       {
         id: "espresso", icon: "espresso", name: same("Espresso"), price: 10,
@@ -112,7 +118,7 @@ const RAW_CATEGORIES: Category[] = [
       },
       {
         id: "cafea-lunga", icon: "lung",
-        name: l("Cafea lungă", "Long coffee", "Дълго кафе", "Дуга кафа"), price: 10,
+        name: l("Cafea lungă", "Long coffee", "Дълго кафе", "Дуга кафа", "Довга кава"), price: 10,
         desc: d(
           "Espresso lung: aceeași cafea, mai multă apă, un final mai blând.",
           "Long espresso: the same coffee, more water, a softer finish.",
@@ -148,17 +154,18 @@ const RAW_CATEGORIES: Category[] = [
       "Water & Softs",
       "Вода и безалкохолни",
       "Вода и безалкохолна пића",
+      "Вода та напої",
     ),
     items: [
       {
         id: "apa-plata", icon: "water-still",
-        name: l("Apă plată", "Still water", "Вода без газ", "Негазирана вода"),
+        name: l("Apă plată", "Still water", "Вода без газ", "Негазирана вода", "Вода без газу"),
         price: 10,
         desc: d("Apă plată la sticlă, servită rece.", "Still water, by the bottle, served chilled."),
       },
       {
         id: "apa-minerala", icon: "water-sparkling",
-        name: l("Apă minerală", "Sparkling water", "Газирана вода", "Газирана вода"),
+        name: l("Apă minerală", "Sparkling water", "Газирана вода", "Газирана вода", "Газована вода"),
         price: 10,
         desc: d(
           "Apă minerală cu bule, la sticlă, servită rece.",
@@ -191,7 +198,7 @@ const RAW_CATEGORIES: Category[] = [
   },
   {
     id: "bere",
-    name: l("Bere", "Beer", "Бира", "Пиво"),
+    name: l("Bere", "Beer", "Бира", "Пиво", "Пиво"),
     items: [
       {
         id: "guinness", icon: "beer-pint", name: same("Guinness"), price: 29,
@@ -211,7 +218,7 @@ const RAW_CATEGORIES: Category[] = [
   },
   {
     id: "bauturi-calde",
-    name: l("Băuturi calde", "Hot drinks", "Топли напитки", "Топли напици"),
+    name: l("Băuturi calde", "Hot drinks", "Топли напитки", "Топли напици", "Гарячі напої"),
     items: [
       {
         id: "strudel-stroh", icon: "mulled", name: same("Strudel Stroh"), price: 22,
@@ -245,6 +252,7 @@ const RAW_CATEGORIES: Category[] = [
           "Warm apple juice (0%)",
           "Топъл ябълков сок (0%)",
           "Топли сок од јабуке (0%)",
+          "Теплий яблучний сік (0%)",
         ),
         price: 12,
         tags: ["na"],
@@ -262,13 +270,13 @@ const RAW_CATEGORIES: Category[] = [
       },
       {
         id: "ceai", icon: "tea",
-        name: l("Ceai fierbinte", "Hot tea", "Горещ чай", "Врућ чај"),
+        name: l("Ceai fierbinte", "Hot tea", "Горещ чай", "Врућ чај", "Гарячий чай"),
         price: 10,
         desc: d("Ceai fierbinte, servit la ceașcă.", "Hot tea, served by the cup."),
       },
       {
         id: "ciocolata-calda", icon: "choco",
-        name: l("Ciocolată caldă", "Hot chocolate", "Горещ шоколад", "Врућа чоколада"),
+        name: l("Ciocolată caldă", "Hot chocolate", "Горещ шоколад", "Врућа чоколада", "Гарячий шоколад"),
         price: 20,
         desc: d("Ciocolată caldă, densă și dulce.", "Hot chocolate, thick and sweet."),
       },
@@ -283,11 +291,11 @@ const RAW_CATEGORIES: Category[] = [
   },
   {
     id: "mancare",
-    name: l("Mâncare", "Food", "Храна", "Храна"),
+    name: l("Mâncare", "Food", "Храна", "Храна", "Їжа"),
     items: [
       {
         id: "cartofi-prajiti", icon: "fries",
-        name: l("Cartofi prăjiți", "French fries", "Пържени картофи", "Помфрит"),
+        name: l("Cartofi prăjiți", "French fries", "Пържени картофи", "Помфрит", "Картопля фрі"),
         desc: d("O porție de cartofi prăjiți, crocanți, cu sare.", "A portion of crispy, salted fries."),
       },
       {
@@ -297,6 +305,7 @@ const RAW_CATEGORIES: Category[] = [
           "Parmesan fries",
           "Пържени картофи с пармезан",
           "Помфрит с пармезан",
+          "Картопля фрі з пармезаном",
         ),
         desc: d(
           "Cartofi prăjiți presărați cu parmezan ras.",
@@ -310,6 +319,7 @@ const RAW_CATEGORIES: Category[] = [
           "Smoky Stuff fries",
           "Картофи Smoky Stuff",
           "Помфрит Smoky Stuff",
+          "Картопля фрі Smoky Stuff",
         ),
         desc: d(
           "Cartofi prăjiți cu un condiment afumat.",
@@ -323,6 +333,7 @@ const RAW_CATEGORIES: Category[] = [
           "Spicy Stuff fries",
           "Картофи Spicy Stuff",
           "Помфрит Spicy Stuff",
+          "Картопля фрі Spicy Stuff",
         ),
         tags: ["spicy"],
         desc: d(
@@ -332,7 +343,7 @@ const RAW_CATEGORIES: Category[] = [
       },
       {
         id: "bierdog", icon: "hotdog",
-        name: l("Bierdog", "Beer dog", "Бирдог", "Бирдог"),
+        name: l("Bierdog", "Beer dog", "Бирдог", "Бирдог", "Бірдог"),
         desc: d(
           "Hot dog pentru bere — cârnat în chiflă, la îndemână.",
           "A hot dog to go with your beer — sausage in a bun.",
@@ -342,7 +353,7 @@ const RAW_CATEGORIES: Category[] = [
   },
   {
     id: "long-drinks",
-    name: l("Long drinks", "Long drinks", "Лонг дринкове", "Лонг дринкови"),
+    name: l("Long drinks", "Long drinks", "Лонг дринкове", "Лонг дринкови", "Лонг-дрінки"),
     items: [
       {
         id: "jack-coke", icon: "long-dark", name: same("Jack & Coke"), price: 25,
@@ -371,7 +382,7 @@ const RAW_CATEGORIES: Category[] = [
   },
   {
     id: "shoturi",
-    name: l("Shoturi / Măsuri", "Shots", "Шотове", "Шотови"),
+    name: l("Shoturi / Măsuri", "Shots", "Шотове", "Шотови", "Шоти"),
     items: [
       {
         id: "jack-daniels", icon: "whiskey", name: same("Jack Daniel's"),

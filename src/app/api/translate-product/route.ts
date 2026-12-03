@@ -47,7 +47,7 @@ async function loadTranslator(): Promise<{ translate: TranslateFn; provider: str
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-const LOCALES: Locale[] = ["en", "bg", "sr"];
+const LOCALES: Locale[] = ["en", "bg", "sr", "uk"];
 
 type Doc = {
   _id: string;
@@ -165,7 +165,7 @@ export async function POST(request: Request) {
   // lists that were already translated (and possibly corrected by hand).
   //
   // Names are the exception: every product seeded before names were translatable
-  // has a name in all four languages (brands deliberately identical) and no
+  // has a name in all five languages (brands deliberately identical) and no
   // nameHash. Treating those as stale would retranslate — and possibly mangle —
   // hand-approved brand names the first time somebody edits a price. So a name
   // is translated when a locale is missing, or when the Romanian name changed

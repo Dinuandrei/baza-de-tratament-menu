@@ -1,5 +1,5 @@
 /**
- * Fills the missing Bulgarian and Serbian text on every product, using Azure AI
+ * Fills the missing Bulgarian, Serbian and Ukrainian text on every product, using Azure AI
  * Translator.
  *
  *   cd studio
@@ -94,7 +94,7 @@ async function main() {
   const docs = await client.fetch<Doc[]>(QUERY);
   console.log(`${docs.length} products, targets: ${TARGET_LOCALES.join(", ")}`);
 
-  // Names: a document that already carries a name in all four languages was
+  // Names: a document that already carries a name in all five languages was
   // either seeded with brands (identical on purpose) or translated by a human.
   // Record a fingerprint for it instead of translating, so a rename in Studio
   // gets translated later while the approved names stay as they are.

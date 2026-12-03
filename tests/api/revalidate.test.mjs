@@ -56,11 +56,11 @@ describe("POST /api/revalidate", () => {
     assert.equal(cacheCalls.paths.length, 0);
   });
 
-  it("invalidates the four locales and the menu tag", async () => {
+  it("invalidates the five locales and the menu tag", async () => {
     const response = await post({ secret: "test-secret" });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, revalidated: "/[lang]" });
-    assert.deepEqual(cacheCalls.paths.map((entry) => entry.path).sort(), ["/bg", "/en", "/ro", "/sr"]);
+    assert.deepEqual(cacheCalls.paths.map((entry) => entry.path).sort(), ["/bg", "/en", "/ro", "/sr", "/uk"]);
     assert.deepEqual(cacheCalls.tags, ["menu"]);
     assert.deepEqual(cacheCalls.tagsWithOptions[0].profile, { expire: 0 });
   });
@@ -114,7 +114,7 @@ describe("GET /api/revalidate", () => {
   it("accepts the secret in the query string", async () => {
     const response = await get("?secret=test-secret");
     assert.equal(response.status, 200);
-    assert.equal(cacheCalls.paths.length, 4);
+    assert.equal(cacheCalls.paths.length, 5);
   });
 
   it("returns 401 without a secret", async () => {

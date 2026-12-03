@@ -14,31 +14,31 @@ import type { Locale } from "@/lib/i18n";
 export const ALLERGENS: Record<AllergenId, { code: string; label: Record<Locale, string> }> = {
   gluten: {
     code: "G",
-    label: { ro: "Gluten", en: "Gluten", bg: "Глутен", sr: "Глутен" },
+    label: { ro: "Gluten", en: "Gluten", bg: "Глутен", sr: "Глутен", uk: "Глютен" },
   },
   crustaceans: {
     code: "Cr",
-    label: { ro: "Crustacee", en: "Crustaceans", bg: "Ракообразни", sr: "Ракови" },
+    label: { ro: "Crustacee", en: "Crustaceans", bg: "Ракообразни", sr: "Ракови", uk: "Ракоподібні" },
   },
   eggs: {
     code: "O",
-    label: { ro: "Ouă", en: "Eggs", bg: "Яйца", sr: "Јаја" },
+    label: { ro: "Ouă", en: "Eggs", bg: "Яйца", sr: "Јаја", uk: "Яйця" },
   },
   fish: {
     code: "P",
-    label: { ro: "Pește", en: "Fish", bg: "Риба", sr: "Риба" },
+    label: { ro: "Pește", en: "Fish", bg: "Риба", sr: "Риба", uk: "Риба" },
   },
   peanuts: {
     code: "Ah",
-    label: { ro: "Arahide", en: "Peanuts", bg: "Фъстъци", sr: "Кикирики" },
+    label: { ro: "Arahide", en: "Peanuts", bg: "Фъстъци", sr: "Кикирики", uk: "Арахіс" },
   },
   soy: {
     code: "So",
-    label: { ro: "Soia", en: "Soy", bg: "Соя", sr: "Соја" },
+    label: { ro: "Soia", en: "Soy", bg: "Соя", sr: "Соја", uk: "Соя" },
   },
   milk: {
     code: "L",
-    label: { ro: "Lapte", en: "Milk", bg: "Мляко", sr: "Млеко" },
+    label: { ro: "Lapte", en: "Milk", bg: "Мляко", sr: "Млеко", uk: "Молоко" },
   },
   nuts: {
     code: "N",
@@ -47,19 +47,20 @@ export const ALLERGENS: Record<AllergenId, { code: string; label: Record<Locale,
       en: "Tree nuts",
       bg: "Ядки",
       sr: "Језгровито воће",
+      uk: "Горіхи",
     },
   },
   celery: {
     code: "Ț",
-    label: { ro: "Țelină", en: "Celery", bg: "Целина", sr: "Целер" },
+    label: { ro: "Țelină", en: "Celery", bg: "Целина", sr: "Целер", uk: "Селера" },
   },
   mustard: {
     code: "Mu",
-    label: { ro: "Muștar", en: "Mustard", bg: "Синап", sr: "Сенф" },
+    label: { ro: "Muștar", en: "Mustard", bg: "Синап", sr: "Сенф", uk: "Гірчиця" },
   },
   sesame: {
     code: "Se",
-    label: { ro: "Susan", en: "Sesame", bg: "Сусам", sr: "Сусам" },
+    label: { ro: "Susan", en: "Sesame", bg: "Сусам", sr: "Сусам", uk: "Кунжут" },
   },
   sulphites: {
     code: "S",
@@ -68,15 +69,16 @@ export const ALLERGENS: Record<AllergenId, { code: string; label: Record<Locale,
       en: "Sulphites",
       bg: "Сулфити",
       sr: "Сулфити",
+      uk: "Сульфіти",
     },
   },
   lupin: {
     code: "Lu",
-    label: { ro: "Lupin", en: "Lupin", bg: "Лупина", sr: "Лупина" },
+    label: { ro: "Lupin", en: "Lupin", bg: "Лупина", sr: "Лупина", uk: "Люпин" },
   },
   molluscs: {
     code: "Mo",
-    label: { ro: "Moluște", en: "Molluscs", bg: "Мекотели", sr: "Мекушци" },
+    label: { ro: "Moluște", en: "Molluscs", bg: "Мекотели", sr: "Мекушци", uk: "Молюски" },
   },
 };
 

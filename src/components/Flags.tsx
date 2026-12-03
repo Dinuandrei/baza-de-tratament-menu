@@ -50,6 +50,12 @@ const flags: Record<Locale, (props: FlagProps) => React.ReactElement> = {
       <rect width="24" height="5.4" y="10.6" fill="#D62612" />
     </Frame>
   ),
+  uk: (props) => (
+    <Frame id="uk" {...props}>
+      <rect width="24" height="8" y="0" fill="#0057B7" />
+      <rect width="24" height="8" y="8" fill="#FFD700" />
+    </Frame>
+  ),
   sr: (props) => (
     <Frame id="sr" {...props}>
       <rect width="24" height="5.4" y="0" fill="#C6363C" />

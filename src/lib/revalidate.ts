@@ -2,7 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { locales } from "@/lib/i18n";
 
 /**
- * Invalidates the four menu pages and the Sanity data they read.
+ * Invalidates the five menu pages and the Sanity data they read.
  *
  * Both mechanisms are used on purpose: `revalidatePath` clears the prerendered
  * route cache for each concrete locale, and the `menu` tag expires the data

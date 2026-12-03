@@ -10,7 +10,7 @@ import { safeEqual } from "@/lib/webhook-secret";
  *   /api/preview?secret=<SANITY_PREVIEW_SECRET>&lang=ro
  *
  * The secret is shared with the Studio (a "Preview" document action can open
- * this URL). The Sanity read token never leaves the server, and only the four
+ * this URL). The Sanity read token never leaves the server, and only the five
  * known locales are accepted — an attacker-supplied slug cannot become an open
  * redirect.
  */

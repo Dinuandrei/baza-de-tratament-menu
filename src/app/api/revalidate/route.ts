@@ -76,7 +76,7 @@ async function handle(request: Request, querySecret?: string) {
   }
 
   try {
-    // Invalidates all four locales and the tagged Sanity data in one call.
+    // Invalidates all five locales and the tagged Sanity data in one call.
     revalidateMenu();
   } catch (error) {
     return json(

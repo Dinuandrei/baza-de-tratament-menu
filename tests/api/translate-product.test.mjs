@@ -155,7 +155,7 @@ describe("POST /api/translate-product — auth and input guards", () => {
     assert.equal(response.headers.get("cache-control"), "no-store");
   });
 
-  it("is marked dynamic with room for three provider round-trips", async () => {
+  it("is marked dynamic with room for four provider round-trips", async () => {
     const route = await import("@/app/api/translate-product/route");
     assert.equal(route.dynamic, "force-dynamic");
     assert.ok(route.maxDuration >= 30);
@@ -183,9 +183,9 @@ describe("POST /api/translate-product — skip paths", () => {
   it("is idempotent: stored fingerprints mean no second translation", async () => {
     const done = {
       ...DOC,
-      name: { ro: DOC.name.ro, en: "Espresso Doppio", bg: "Еспресо Допио", sr: "Еспресо Допио" },
-      description: { ro: DOC.description.ro, en: "A short, intense coffee.", bg: "x", sr: "y" },
-      ingredients: { ro: DOC.ingredients.ro, en: ["coffee beans", "water"], bg: ["a", "b"], sr: ["c", "d"] },
+      name: { ro: DOC.name.ro, en: "Espresso Doppio", bg: "Еспресо Допио", sr: "Еспресо Допио", uk: "Еспресо Допіо" },
+      description: { ro: DOC.description.ro, en: "A short, intense coffee.", bg: "x", sr: "y", uk: "z" },
+      ingredients: { ro: DOC.ingredients.ro, en: ["coffee beans", "water"], bg: ["a", "b"], sr: ["c", "d"], uk: ["e", "f"] },
       translationSource: {
         hash: sourceHash(DOC),
         nameHash: nameHash(DOC),
@@ -203,13 +203,13 @@ describe("POST /api/translate-product — skip paths", () => {
   });
 
   it("does not rewrite hand-approved brand names when only a price changed", async () => {
-    // Legacy docs: names are already filled in all four languages but carry no
+    // Legacy docs: names are already filled in all five languages but carry no
     // nameHash. They must be treated as done, not retranslated on every edit.
     const legacy = {
       ...DOC,
-      name: { ro: "Espresso", en: "Espresso", bg: "Еспресо", sr: "Еспресо" },
-      description: { ro: DOC.description.ro, en: "A short, intense coffee.", bg: "b", sr: "s" },
-      ingredients: { ro: DOC.ingredients.ro, en: ["coffee", "water"], bg: ["a", "b"], sr: ["c", "d"] },
+      name: { ro: "Espresso", en: "Espresso", bg: "Еспресо", sr: "Еспресо", uk: "Еспресо" },
+      description: { ro: DOC.description.ro, en: "A short, intense coffee.", bg: "b", sr: "s", uk: "u" },
+      ingredients: { ro: DOC.ingredients.ro, en: ["coffee", "water"], bg: ["a", "b"], sr: ["c", "d"], uk: ["e", "f"] },
       translationSource: {
         hash: "old",
         nameHash: null,
@@ -227,7 +227,7 @@ describe("POST /api/translate-product — skip paths", () => {
 });
 
 describe("POST /api/translate-product — the write", () => {
-  it("translates name, description and ingredients for the three target locales", async () => {
+  it("translates name, description and ingredients for the four target locales", async () => {
     const { status, json } = await post(DOC, { ip: nextIp() });
 
     assert.equal(status, 200);
@@ -237,16 +237,19 @@ describe("POST /api/translate-product — the write", () => {
       "description.bg",
       "description.en",
       "description.sr",
+      "description.uk",
       "ingredients.bg",
       "ingredients.en",
       "ingredients.sr",
+      "ingredients.uk",
       "name.bg",
       "name.en",
       "name.sr",
+      "name.uk",
     ]);
 
     // One provider call per locale, name + description + ingredients together.
-    assert.deepEqual(fetchFn.requests.map((entry) => entry.to).sort(), ["bg", "en", "sr"]);
+    assert.deepEqual(fetchFn.requests.map((entry) => entry.to).sort(), ["bg", "en", "sr", "uk"]);
     for (const entry of fetchFn.requests) {
       assert.equal(entry.texts.length, 4, "name + description + 2 ingredients");
       assert.ok(
@@ -270,12 +273,15 @@ describe("POST /api/translate-product — the write", () => {
       "description.bg",
       "description.en",
       "description.sr",
+      "description.uk",
       "ingredients.bg",
       "ingredients.en",
       "ingredients.sr",
+      "ingredients.uk",
       "name.bg",
       "name.en",
       "name.sr",
+      "name.uk",
       "translationSource",
     ]);
     assert.equal("name" in patch, false);
@@ -300,13 +306,14 @@ describe("POST /api/translate-product — the write", () => {
     assert.equal(log.commits.at(-1).opts.visibility, "sync");
   });
 
-  it("revalidates the four locales and the menu tag after a write", async () => {
+  it("revalidates the five locales and the menu tag after a write", async () => {
     await post(DOC, { ip: nextIp() });
     assert.deepEqual(cacheCalls.paths.map((entry) => entry.path).sort(), [
       "/bg",
       "/en",
       "/ro",
       "/sr",
+      "/uk",
     ]);
     assert.deepEqual(cacheCalls.tags, ["menu"]);
     assert.deepEqual(cacheCalls.tagsWithOptions[0].profile, { expire: 0 });
@@ -316,8 +323,8 @@ describe("POST /api/translate-product — the write", () => {
     const edited = {
       ...DOC,
       description: { ro: "Cafea scurtă, intensă și proaspăt măcinată." },
-      name: { ro: DOC.name.ro, en: "Espresso Doppio", bg: "Еспресо Допио", sr: "Еспресо Допио" },
-      ingredients: { ro: DOC.ingredients.ro, en: ["coffee", "water"], bg: ["a", "b"], sr: ["c", "d"] },
+      name: { ro: DOC.name.ro, en: "Espresso Doppio", bg: "Еспресо Допио", sr: "Еспресо Допио", uk: "Еспресо Допіо" },
+      ingredients: { ro: DOC.ingredients.ro, en: ["coffee", "water"], bg: ["a", "b"], sr: ["c", "d"], uk: ["e", "f"] },
       translationSource: {
         hash: sourceHash(DOC),
         nameHash: null,
@@ -330,7 +337,12 @@ describe("POST /api/translate-product — the write", () => {
     const { json } = await post({ _id: edited._id }, { ip: nextIp() });
     const patch = log.commits.at(-1).value;
 
-    assert.deepEqual(json.translated.sort(), ["description.bg", "description.en", "description.sr"]);
+    assert.deepEqual(json.translated.sort(), [
+      "description.bg",
+      "description.en",
+      "description.sr",
+      "description.uk",
+    ]);
     assert.equal(patch["name.en"], undefined, "brand names are not retranslated");
     assert.equal(patch["ingredients.en"], undefined, "approved ingredients are kept");
     assert.equal(patch.translationSource.descriptionHash, descriptionHash(edited));
@@ -392,12 +404,12 @@ describe("POST /api/translate-product — partial failure", () => {
   });
 
   it("answers 5xx so Sanity itself retries the delivery", async () => {
-    fetchFn = fakeAzure({ failFor: new Set(["en", "bg", "sr"]) });
+    fetchFn = fakeAzure({ failFor: new Set(["en", "bg", "sr", "uk"]) });
     globalThis.fetch = fetchFn;
     const { status, json } = await post(DOC, { ip: nextIp() });
     assert.equal(status, 503);
     assert.equal(json.ok, false);
-    assert.equal(json.failures.length, 3);
+    assert.equal(json.failures.length, 4);
     // Nothing landed, so no field may be stamped as done.
     const patch = log.commits.at(-1).value;
     assert.equal(patch.translationSource.hash, "");
@@ -439,9 +451,9 @@ describe("POST /api/translate-product — rate limits", () => {
   it("does not charge the daily cap for a no-op publish", async () => {
     const done = {
       ...DOC,
-      name: { ro: DOC.name.ro, en: "a", bg: "b", sr: "c" },
-      description: { ro: DOC.description.ro, en: "a", bg: "b", sr: "c" },
-      ingredients: { ro: DOC.ingredients.ro, en: ["a"], bg: ["b"], sr: ["c"] },
+      name: { ro: DOC.name.ro, en: "a", bg: "b", sr: "c", uk: "d" },
+      description: { ro: DOC.description.ro, en: "a", bg: "b", sr: "c", uk: "d" },
+      ingredients: { ro: DOC.ingredients.ro, en: ["a"], bg: ["b"], sr: ["c"], uk: ["d"] },
       translationSource: {
         hash: sourceHash(DOC),
         nameHash: nameHash(DOC),

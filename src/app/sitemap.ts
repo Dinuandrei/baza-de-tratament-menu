@@ -3,7 +3,7 @@ import { locales } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/site-metadata";
 
 /**
- * Four routes, each advertising the other three as alternates: this is the only
+ * One route per locale, each advertising the others as alternates: this is the only
  * crawlable path into the menu, since the picker navigates with JS.
  */
 export default function sitemap(): MetadataRoute.Sitemap {

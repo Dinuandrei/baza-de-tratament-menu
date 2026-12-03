@@ -12,7 +12,7 @@ import {categories} from '../../src/data/menu'
 
 const client = getCliClient({apiVersion: '2024-03-27'})
 
-const LOCALES = ['ro', 'en', 'bg', 'sr'] as const
+const LOCALES = ['ro', 'en', 'bg', 'sr', 'uk'] as const
 
 type MaybeLocalized = Partial<Record<Locale, string>>
 type Locale = (typeof LOCALES)[number]

@@ -1,7 +1,7 @@
 import {defineField, defineType} from 'sanity'
 
 /**
- * The four languages the menu ships in (src/lib/i18n.ts in the app).
+ * The five languages the menu ships in (src/lib/i18n.ts in the app).
  * Every human-readable string in the Studio is stored as this shape so the
  * frontend can read `name[locale]` directly — no per-locale fields to merge.
  */
@@ -10,6 +10,7 @@ const LOCALES = [
   {id: 'en', title: 'English'},
   {id: 'bg', title: 'Български'},
   {id: 'sr', title: 'Српски'},
+  {id: 'uk', title: 'Українська'},
 ] as const
 
 const localeFields = LOCALES.map((locale) =>
@@ -24,7 +25,7 @@ const localeFields = LOCALES.map((locale) =>
 
 export const localizedString = defineType({
   name: 'localizedString',
-  title: 'Text (4 limbi)',
+  title: 'Text (5 limbi)',
   type: 'object',
   options: {collapsible: false, columns: 2},
   fields: localeFields,
@@ -32,7 +33,7 @@ export const localizedString = defineType({
 
 export const localizedText = defineType({
   name: 'localizedText',
-  title: 'Text lung (4 limbi)',
+  title: 'Text lung (5 limbi)',
   type: 'object',
   options: {collapsible: false, columns: 2},
   fields: LOCALES.map((locale) =>
@@ -52,7 +53,7 @@ export const localizedText = defineType({
  */
 export const localizedList = defineType({
   name: 'localizedList',
-  title: 'Listă (4 limbi)',
+  title: 'Listă (5 limbi)',
   type: 'object',
   options: {collapsible: false, columns: 2},
   fields: LOCALES.map((locale) =>

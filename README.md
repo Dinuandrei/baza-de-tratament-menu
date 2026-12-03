@@ -9,9 +9,9 @@ Built with Next.js (App Router, ISR per locale), React 19 and Tailwind CSS 4. Co
 | Route | What it is |
 | --- | --- |
 | `/` | Language picker — an iOS-style wheel (mirrors the printed poster) |
-| `/ro` `/en` `/bg` `/sr` | The menu, pre-rendered per language and revalidated on publish |
-| `POST /api/translate-product` | Sanity webhook: translates a product into en/bg/sr |
-| `POST /api/revalidate` | Sanity webhook: invalidates the four menu pages |
+| `/ro` `/en` `/bg` `/sr` `/uk` | The menu, pre-rendered per language and revalidated on publish |
+| `POST /api/translate-product` | Sanity webhook: translates a product into en/bg/sr/uk |
+| `POST /api/revalidate` | Sanity webhook: invalidates the five menu pages |
 | `GET /api/preview?secret=…&lang=ro` | Draft preview (unpublished edits) |
 | `POST /api/preview/exit` | Leaves draft preview |
 
@@ -25,7 +25,7 @@ categories, products, prices, photos, ingredients, allergens, nutrition and tran
 
 Publishing a product triggers two webhooks:
 
-1. `/api/translate-product` fills the missing en/bg/sr name, description and ingredients with
+1. `/api/translate-product` fills the missing en/bg/sr/uk name, description and ingredients with
    the configured translator (Azure if `AZURE_TRANSLATOR_KEY` is set, otherwise Gemini).
    It is idempotent — an unchanged document is a no-op — and it writes by path, so it never
    reverts another locale or a hand-corrected field.
@@ -76,7 +76,7 @@ npm run dev     # http://localhost:3000
 cd studio && npm install && npm run dev   # http://localhost:3333
 ```
 
-Copy `.env.example` to `.env.local` and fill in the tokens. `npm run build` pre-renders all four
+Copy `.env.example` to `.env.local` and fill in the tokens. `npm run build` pre-renders all five
 locales; the menu itself is fetched from Sanity at request time (ISR, 60 s safety net).
 
 ## Backend tests

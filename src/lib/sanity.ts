@@ -71,6 +71,7 @@ function localized(value: LocaleMap, fallback: string): Localized {
     en: value?.en ?? ro,
     bg: value?.bg ?? ro,
     sr: value?.sr ?? ro,
+    uk: value?.uk ?? ro,
   };
 }
 

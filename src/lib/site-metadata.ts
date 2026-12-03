@@ -11,13 +11,13 @@ export const baseMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "#baza_de_tratament — meniu",
   description:
-    "Meniul digital #baza_de_tratament: cafea, băuturi calde, long drinks, bere și mâncare. Patru limbi, prețuri cu TVA inclus.",
+    "Meniul digital #baza_de_tratament: cafea, băuturi calde, long drinks, bere și mâncare. Cinci limbi, prețuri cu TVA inclus.",
   applicationName: "#baza_de_tratament",
-  keywords: ["meniu", "menu", "baza de tratament", "cafea", "long drinks", "București"],
+  keywords: ["meniu", "menu", "baza de tratament", "cafea", "long drinks", "București", "ucraineană", "Ukrainian"],
   openGraph: {
     title: "#baza_de_tratament — meniu",
     description:
-      "Cafea, băuturi calde, long drinks, bere și mâncare. Meniu digital în română, engleză, bulgară și sârbă.",
+      "Cafea, băuturi calde, long drinks, bere și mâncare. Meniu digital în română, engleză, bulgară, sârbă și ucraineană.",
     type: "website",
     locale: "ro_RO",
     images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: "#baza_de_tratament" }],
