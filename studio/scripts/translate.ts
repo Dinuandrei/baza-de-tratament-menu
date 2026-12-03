@@ -64,6 +64,7 @@ type Doc = {
   name?: Partial<Record<Locale, string>>;
   description?: Partial<Record<Locale, string>>;
   ingredients?: Partial<Record<Locale, string[]>>;
+  serving?: Partial<Record<Locale, string>>;
   translationSource?: {
     _type?: string;
     hash?: string;
@@ -86,9 +87,44 @@ type Job = {
 
 const ALL_LOCALES: Locale[] = ["ro", ...TARGET_LOCALES];
 
+type CategoryDoc = {
+  _id: string;
+  title?: Partial<Record<Locale, string>>;
+  note?: Partial<Record<Locale, string>>;
+};
+
+type CategoryJob = { id: string; locale: Locale; title?: string; note?: string };
+
 const QUERY = `*[_type == "menuItem"] | order(orderRank asc) {
-  _id, name, description, ingredients, translationSource
+  _id, name, description, ingredients, serving, translationSource
 }`;
+
+const CATEGORY_QUERY = `*[_type == "category"] | order(orderRank asc) { _id, title, note }`;
+
+/** Proper nouns are capitalised; models occasionally render them lowercase. */
+const capitalize = (value: string) =>
+  value.trim() === "" ? value : value.trim().charAt(0).toUpperCase() + value.trim().slice(1);
+
+/**
+ * Portion strings are a number plus a unit ("330 ml", "1 buc"). A machine
+ * translator turns them into prose, so the unit is mapped locally instead.
+ */
+const SERVING_UNITS: Record<Locale, Record<string, string>> = {
+  ro: { ml: "ml", g: "g", buc: "buc" },
+  en: { ml: "ml", g: "g", buc: "pc" },
+  bg: { ml: "мл", g: "г", buc: "бр" },
+  sr: { ml: "мл", g: "г", buc: "ком" },
+  uk: { ml: "мл", g: "г", buc: "шт" },
+};
+
+function servingText(source: string | undefined, locale: Locale): string | undefined {
+  const value = (source ?? "").trim();
+  if (!value) return undefined;
+  const match = value.match(/^(\d+(?:[.,]\d+)?)\s*([A-Za-zăâîșț]+)$/i);
+  if (!match) return value;
+  const unit = SERVING_UNITS[locale][match[2].toLowerCase()] ?? match[2];
+  return `${match[1]} ${unit}`;
+}
 
 async function main() {
   const docs = await client.fetch<Doc[]>(QUERY);
@@ -125,7 +161,9 @@ async function main() {
   for (const doc of docs) {
     for (const locale of TARGET_LOCALES) {
       const nameMissing = (doc.name?.ro ?? "").trim() !== "" && !(doc.name?.[locale] ?? "").trim();
-      if (!nameMissing && !needsTranslation(doc, locale)) continue;
+      const servingMissing =
+        (doc.serving?.ro ?? "").trim() !== "" && !(doc.serving?.[locale] ?? "").trim();
+      if (!nameMissing && !servingMissing && !needsTranslation(doc, locale)) continue;
       jobs.push({
         id: doc._id,
         locale,
@@ -142,7 +180,27 @@ async function main() {
     }
   }
 
-  if (jobs.length === 0) {
+  // Categories power the section headings; the product webhook never sees them.
+  const categories = await client.fetch<CategoryDoc[]>(CATEGORY_QUERY);
+  const categoryJobs: CategoryJob[] = [];
+  for (const category of categories) {
+    for (const locale of TARGET_LOCALES) {
+      const titleMissing =
+        (category.title?.ro ?? "").trim() !== "" && !(category.title?.[locale] ?? "").trim();
+      const noteSource = category.note?.ro ?? "";
+      const note = category.note?.[locale]?.trim() ?? "";
+      const noteMissing = noteSource.trim() !== "" && (note === "" || note === noteSource.trim());
+      if (!titleMissing && !noteMissing) continue;
+      categoryJobs.push({
+        id: category._id,
+        locale,
+        ...(titleMissing ? { title: category.title?.ro } : {}),
+        ...(noteMissing ? { note: noteSource } : {}),
+      });
+    }
+  }
+
+  if (jobs.length === 0 && categoryJobs.length === 0) {
     console.log("Nothing to translate — every locale already has real text.");
     return;
   }
@@ -152,7 +210,8 @@ async function main() {
   const lists = jobs.filter((job) => job.ingredients).length;
   const entries = jobs.reduce((sum, job) => sum + (job.ingredients?.length ?? 0), 0);
   console.log(
-    `To translate: ${names} names, ${strings} descriptions, ${lists} ingredient lists (${entries} entries)`,
+    `To translate: ${names} names, ${strings} descriptions, ${lists} ingredient lists (${entries} entries), ` +
+      `${categoryJobs.length} category fields`,
   );
 
   if (DRY_RUN) {
@@ -163,6 +222,12 @@ async function main() {
       if (job.ingredients) console.log(`  ing : ${job.ingredients.join(" · ")}`);
     }
     if (jobs.length > 6) console.log(`\n[dry] …and ${jobs.length - 6} more jobs.`);
+    for (const job of categoryJobs.slice(0, 4)) {
+      console.log(`\n[dry] ${job.id} -> ${job.locale}`);
+      if (job.title) console.log(`  title: ${job.title}`);
+      if (job.note) console.log(`  note : ${job.note}`);
+    }
+    if (categoryJobs.length > 4) console.log(`\n[dry] …and ${categoryJobs.length - 4} more category jobs.`);
     console.log(`\nBrands protected from translation: ${BRANDS.length}`);
     console.log("Dry run — nothing was sent, nothing was written.");
     return;
@@ -212,10 +277,6 @@ async function main() {
     // object. Spreading a snapshot read at the start of the script would write the
     // other locale's old value back and silently undo the previous pass — that is
     // exactly what happened on the first run: sr's patch restored bg to Romanian.
-    // A name is a proper noun on a menu; models sometimes return it lowercased.
-    const capitalize = (value: string) =>
-      value.trim() === "" ? value : value.trim().charAt(0).toUpperCase() + value.trim().slice(1);
-
     named.forEach((job, index) => {
       touch(job.id)[`name.${locale}`] = capitalize(nameResults[index] ?? "");
     });
@@ -226,6 +287,13 @@ async function main() {
 
     for (const [id, list] of listsById) {
       touch(id)[`ingredients.${locale}`] = list;
+    }
+
+    // Serving sizes are units, not prose: map them locally, no provider call.
+    for (const job of localeJobs) {
+      const doc = docs.find((entry) => entry._id === job.id);
+      const serving = servingText(doc?.serving?.ro, locale);
+      if (serving) touch(job.id)[`serving.${locale}`] = serving;
     }
 
     const transaction = client.transaction();
@@ -259,7 +327,54 @@ async function main() {
     );
   }
 
-  console.log(`\nDone. ${written} product documents updated.`);
+  console.log(`\nProducts: ${written} documents updated.`);
+
+  written += await translateCategories(categoryJobs, translateTexts);
+  console.log(`\nDone. ${written} documents updated in total.`);
+}
+
+/**
+ * Categories are section headings (title) plus an optional note. They have no
+ * translationSource document type, so only the localized paths are written.
+ */
+async function translateCategories(
+  jobs: CategoryJob[],
+  translateTexts: (texts: string[], to: Locale, from?: Locale) => Promise<string[]>,
+): Promise<number> {
+  let written = 0;
+  for (const locale of TARGET_LOCALES) {
+    const localeJobs = jobs.filter((job) => job.locale === locale);
+    if (localeJobs.length === 0) continue;
+
+    const titled = localeJobs.filter((job) => job.title);
+    const titleResults =
+      titled.length > 0 ? await translateTexts(titled.map((job) => job.title as string), locale) : [];
+
+    const noted = localeJobs.filter((job) => job.note);
+    const noteResults =
+      noted.length > 0 ? await translateTexts(noted.map((job) => job.note as string), locale) : [];
+
+    const patches = new Map<string, Record<string, string>>();
+    const touch = (id: string) => {
+      const existing = patches.get(id) ?? {};
+      patches.set(id, existing);
+      return existing;
+    };
+
+    titled.forEach((job, index) => {
+      touch(job.id)[`title.${locale}`] = capitalize(titleResults[index] ?? "");
+    });
+    noted.forEach((job, index) => {
+      touch(job.id)[`note.${locale}`] = noteResults[index];
+    });
+
+    const transaction = client.transaction();
+    for (const [id, set] of patches) transaction.patch(id, (patch) => patch.set(set));
+    await transaction.commit({ visibility: "async" });
+    written += patches.size;
+    console.log(`${locale}: ${patches.size} categories patched`);
+  }
+  return written;
 }
 
 main().catch((error) => {
