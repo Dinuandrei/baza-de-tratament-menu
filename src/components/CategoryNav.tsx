@@ -116,13 +116,13 @@ export function CategoryNav({
                 }}
                 href={`#${category.id}`}
                 aria-current={isActive ? "true" : undefined}
-                className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-xs font-bold uppercase tracking-wider transition-colors ${
+                className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-bold uppercase tracking-wider transition-colors ${
                   isActive
                     ? "bg-brand text-ink"
                     : "border border-line bg-surface/70 text-muted hover:border-brand/50 hover:text-white"
                 }`}
               >
-                <CategoryIcon id={category.id} className="h-3.5 w-3.5" />
+                <CategoryIcon id={category.id} className="h-4 w-4" />
                 {category.name[locale]}
               </a>
             </li>

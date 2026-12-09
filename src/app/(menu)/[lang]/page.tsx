@@ -83,7 +83,7 @@ export default async function MenuPage({ params }: { params: Promise<{ lang: str
             <Logo />
           </Link>
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-            <span className="hidden text-[10px] font-bold uppercase tracking-[0.2em] text-muted sm:block">
+            <span className="hidden text-[11px] font-bold uppercase tracking-[0.2em] text-muted sm:block">
               {t.language[lang]}
             </span>
             <LanguageSwitcher current={lang} />
@@ -103,7 +103,7 @@ export default async function MenuPage({ params }: { params: Promise<{ lang: str
           </h1>
           <Link
             href="/"
-            className="flex min-h-9 shrink-0 items-center rounded-full border border-line px-3 text-[10px] font-bold uppercase tracking-widest text-muted transition-colors hover:border-brand/60 hover:text-white"
+            className="flex min-h-9 shrink-0 items-center rounded-full border border-line px-3 text-[11px] font-bold uppercase tracking-widest text-muted transition-colors hover:border-brand/60 hover:text-white"
           >
             {t.back[lang]}
           </Link>
@@ -113,8 +113,8 @@ export default async function MenuPage({ params }: { params: Promise<{ lang: str
 
         <footer className="mt-10 flex flex-col items-center gap-3 border-t border-line pt-6 text-center">
           <Logo size="md" />
-          <p className="max-w-xs text-[11px] leading-relaxed text-muted">{t.pricesNote[lang]}</p>
-          <p className="text-[10px] uppercase tracking-[0.25em] text-muted/50">
+          <p className="max-w-xs text-xs leading-relaxed text-muted">{t.pricesNote[lang]}</p>
+          <p className="text-[11px] uppercase tracking-[0.25em] text-muted/50">
             {locales.map((l) => `/${l}`).join(" · ")}
           </p>
         </footer>

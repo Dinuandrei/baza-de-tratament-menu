@@ -20,7 +20,7 @@ export function Logo({ size = "sm", className = "" }: LogoProps) {
       ? "h-[92px] min-[380px]:h-[110px] sm:h-[147px]"
       : size === "md"
         ? "h-14"
-        : "h-11 min-[360px]:h-14 min-[390px]:h-16 sm:h-20";
+        : "h-10 min-[360px]:h-12 min-[390px]:h-14 sm:h-20";
 
   // Width follows height through the artwork's ratio (1200:376), so `sizes` can
   // state it outright. Without it next/image offers only the 1200w and 3840w
@@ -31,7 +31,7 @@ export function Logo({ size = "sm", className = "" }: LogoProps) {
       ? "(max-width: 380px) 294px, (max-width: 640px) 351px, 470px"
       : size === "md"
         ? "179px"
-        : "(max-width: 360px) 140px, (max-width: 390px) 179px, (max-width: 640px) 204px, 260px";
+        : "(max-width: 360px) 102px, (max-width: 390px) 153px, (max-width: 640px) 179px, 260px";
 
   return (
     <Image

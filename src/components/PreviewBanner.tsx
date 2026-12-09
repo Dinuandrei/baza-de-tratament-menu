@@ -11,7 +11,7 @@ export async function PreviewBanner({ lang }: { lang: string }) {
   return (
     <aside
       role="status"
-      className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-brand/40 bg-brand/15 px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-brand-soft backdrop-blur-md"
+      className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-brand/40 bg-brand/15 px-3 py-2 text-center text-xs font-bold uppercase tracking-wider text-brand-soft backdrop-blur-md"
     >
       <span>Previzualizare — vezi modificările nepublice</span>
       <form action="/api/preview/exit" method="post">

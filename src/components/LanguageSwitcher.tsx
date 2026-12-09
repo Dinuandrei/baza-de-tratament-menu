@@ -21,7 +21,7 @@ export function LanguageSwitcher({ current }: { current: Locale }) {
             href={`/${locale}`}
             hrefLang={localeHtmlLang[locale]}
             aria-current={active ? "true" : undefined}
-            className={`flex min-h-9 min-w-[34px] items-center justify-center rounded-full px-1.5 text-[11px] font-black uppercase tracking-wider transition-colors sm:min-h-9 sm:min-w-11 sm:px-3 sm:text-[11px] ${
+            className={`flex min-h-9 min-w-[26px] items-center justify-center rounded-full px-1 text-xs font-black uppercase tracking-wider transition-colors min-[360px]:min-w-[30px] sm:min-h-9 sm:min-w-11 sm:px-3 ${
               active
                 ? "bg-brand text-ink"
                 : "border border-line text-muted hover:border-brand/60 hover:text-white"

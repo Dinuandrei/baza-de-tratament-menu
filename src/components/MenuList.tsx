@@ -28,7 +28,7 @@ function TagChips({ tags, locale }: { tags: Tag[]; locale: Locale }) {
         return (
           <span
             key={tag}
-            className="rounded-full border border-brand/50 px-1.5 py-[1px] text-[9px] font-black uppercase leading-none tracking-wider text-brand-soft"
+            className="rounded-full border border-brand/50 px-2 py-[2px] text-[10px] font-black uppercase leading-none tracking-wider text-brand-soft"
           >
             {label}
           </span>
@@ -60,9 +60,9 @@ function formatPrice(value: number, locale: Locale): string {
 function Price({ price, locale }: { price?: number; locale: Locale }) {
   if (typeof price === "number") {
     return (
-      <span className="shrink-0 text-[17px] font-black tabular-nums text-brand">
+      <span className="shrink-0 text-[18px] font-black tabular-nums text-brand">
         {formatPrice(price, locale)}
-        <span className="ml-1 text-[10px] font-bold uppercase tracking-wider text-muted">lei</span>
+        <span className="ml-1 text-[11px] font-bold uppercase tracking-wider text-muted">lei</span>
       </span>
     );
   }
@@ -93,7 +93,7 @@ function Section({
 }) {
   return (
     <details open={defaultOpen} className="group border-t border-line/70 first:border-t-0">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-[11px] font-black uppercase tracking-wider text-brand-soft [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-[12px] font-black uppercase tracking-wider text-brand-soft [&::-webkit-details-marker]:hidden">
         {title}
         <span
           aria-hidden="true"
@@ -102,7 +102,7 @@ function Section({
           ⌄
         </span>
       </summary>
-      <div className="pb-3 text-sm leading-relaxed text-muted">{children}</div>
+      <div className="pb-3 text-[15px] leading-relaxed text-muted">{children}</div>
     </details>
   );
 }
@@ -117,11 +117,11 @@ function AllergenPills({ ids, locale }: { ids: string[]; locale: Locale }) {
         return (
           <li
             key={id}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2/60 py-1 pl-1 pr-2.5 text-[11px] font-semibold text-white/80"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2/60 py-1 pl-1 pr-2.5 text-[12px] font-semibold text-white/80"
           >
             <span
               aria-hidden="true"
-              className="grid h-5 w-5 place-items-center rounded-full bg-brand/20 text-[9px] font-black text-brand-soft"
+              className="grid h-5 w-5 place-items-center rounded-full bg-brand/20 text-[10px] font-black text-brand-soft"
             >
               {meta.code}
             </span>
@@ -163,7 +163,7 @@ function NutritionTable({
   return (
     <div>
       {(serving || abv !== undefined) && (
-        <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold uppercase tracking-wider text-muted/80">
+        <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold uppercase tracking-wider text-muted/80">
           {serving ? (
             <span>
               {t.serving[locale]}: <span className="text-white/80">{serving}</span>
@@ -189,7 +189,7 @@ function NutritionTable({
               </div>
             ))}
           </dl>
-          <p className="mt-1.5 text-[10px] uppercase tracking-wider text-muted/60">
+          <p className="mt-1.5 text-[11px] uppercase tracking-wider text-muted/60">
             {t.perServing[locale]}
           </p>
         </>
@@ -320,14 +320,18 @@ function DetailsDialog({
 
       <div className="product-body min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id={titleId} className="text-lg font-black leading-tight text-white">
+          <h2 id={titleId} className="text-xl font-black leading-tight text-white">
             {item.name[locale]}
             {item.tags?.length ? <TagChips tags={item.tags} locale={locale} /> : null}
           </h2>
           <Price price={item.price} locale={locale} />
         </div>
 
-        {desc ? <p className="mt-3 text-sm leading-relaxed text-muted">{desc}</p> : null}
+        {desc ? (
+          <p className="mt-3 rounded-2xl border border-line/80 bg-surface-2/70 px-4 py-3 text-[16px] leading-relaxed text-white/85">
+            {desc}
+          </p>
+        ) : null}
 
         {/* Ingredients / allergens / nutrition, mirroring the reference menu but
             inside our own card: same type scale, brand accents, 44px rows. */}
@@ -348,7 +352,7 @@ function DetailsDialog({
             {item.allergens && item.allergens.length > 0 ? (
               <>
                 <AllergenPills ids={item.allergens} locale={locale} />
-                <p className="mt-2 text-[10px] leading-relaxed text-muted">
+                <p className="mt-2 text-[11px] leading-relaxed text-muted">
                   {t.allergenNote[locale]}
                 </p>
               </>
@@ -398,11 +402,11 @@ function MenuItem({
           {/* Name block: the “details” cue lives here, directly under the name,
               so it reads as part of the product rather than the price. */}
           <span className="min-w-0">
-            <span className="block text-[15px] font-semibold leading-snug text-white/95">
+            <span className="block text-[16px] font-semibold leading-snug text-white/95">
               {item.name[locale]}
               {item.tags?.length ? <TagChips tags={item.tags} locale={locale} /> : null}
             </span>
-            <span className="mt-0.5 block text-[9px] font-bold uppercase leading-none tracking-[0.14em] text-muted underline decoration-dotted decoration-muted/60 underline-offset-2">
+            <span className="mt-1 block text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-muted underline decoration-dotted decoration-muted/60 underline-offset-2">
               {t.details[locale]}
             </span>
           </span>
@@ -487,13 +491,13 @@ export function MenuList({ categories, locale }: { categories: Category[]; local
               {/* min-w-0 + overflow-wrap: as a flex child the heading keeps its
                   min-content width, so a long uppercase name ("BĂUTURI CALDE")
                   pushed the page sideways at 200% zoom instead of wrapping. */}
-              <h2 className="min-w-0 break-words text-lg font-black uppercase tracking-tight text-white sm:text-xl">
+              <h2 className="min-w-0 break-words text-xl font-black uppercase tracking-tight text-white sm:text-2xl">
                 {category.name[locale]}
               </h2>
             </header>
 
             {category.note ? (
-              <p className="mt-2 text-xs text-muted">
+              <p className="mt-2 text-sm text-muted">
                 {category.note[locale] ?? category.note.ro}
               </p>
             ) : null}
