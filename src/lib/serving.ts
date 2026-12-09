@@ -82,9 +82,12 @@ export function formatServing(
  * The value to store for one locale, or `undefined` when it must be left alone.
  *
  * This is what makes a portion edit reach all five languages. It rewrites a
- * locale only when the amount or the unit really differ from the Romanian
- * source — an already-correct "330 мл" is not touched, so the loop the webhook
- * creates terminates by itself, and a hand-written "un pahar" survives.
+ * locale when the amount or the unit really differ from the Romanian source, and
+ * also when the spelling belongs to another language — the dataset carried bg/sr
+ * "330 ml" next to a correct uk "330 мл", because comparing unit *ids* (ml == мл)
+ * cannot see the difference. Either way the rewrite settles: the next run finds
+ * exactly what `formatServing` would write and leaves it alone, so the loop the
+ * webhook creates terminates by itself, and a hand-written "un pahar" survives.
  */
 export function servingPatchFor(
   source: string | null | undefined,
@@ -101,7 +104,8 @@ export function servingPatchFor(
 
   const have = parseServing(existing);
   if (!have) return undefined; // a human wrote this locale by hand
-  if (sameServing(wanted, have)) return undefined;
 
-  return formatServing(from, locale);
+  const rendered = formatServing(from, locale);
+  if (!sameServing(wanted, have)) return rendered;
+  return existing === rendered ? undefined : rendered;
 }

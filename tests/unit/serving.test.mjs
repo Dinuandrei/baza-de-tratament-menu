@@ -90,8 +90,22 @@ describe("servingPatchFor", () => {
 
   it("does not touch a value that is already correct", () => {
     assert.equal(servingPatchFor("330 ml", "330 мл", "uk"), undefined);
-    assert.equal(servingPatchFor("330 ml", "330 ml", "bg"), undefined);
-    assert.equal(servingPatchFor("330 ml", "330ml", "en"), undefined);
+    assert.equal(servingPatchFor("330 ml", "330 ml", "en"), undefined);
+  });
+
+  it("rewrites a unit written in the wrong script, then stays quiet", () => {
+    // The live dataset carried bg/sr "330 ml" beside a correct uk "330 мл": the
+    // amount matched, so comparing unit ids said "done" and the menu showed two
+    // spellings of the same portion depending on the language.
+    assert.equal(servingPatchFor("330 ml", "330 ml", "bg"), "330 мл");
+    assert.equal(servingPatchFor("330 ml", "330 ml", "sr"), "330 мл");
+    assert.equal(servingPatchFor("1 buc", "1 buc", "en"), "1 pc");
+    assert.equal(servingPatchFor("1 buc", "1 buc", "bg"), "1 бр");
+    // Spacing too: "330ml" is what one document still has.
+    assert.equal(servingPatchFor("330 ml", "330ml", "ro"), "330 ml");
+    assert.equal(servingPatchFor("330 ml", "330ml", "en"), "330 ml");
+    // ...and the second pass is a no-op, or the webhook would loop forever.
+    assert.equal(servingPatchFor("330 ml", "330 мл", "bg"), undefined);
   });
 
   it("never rewrites a hand-written portion", () => {

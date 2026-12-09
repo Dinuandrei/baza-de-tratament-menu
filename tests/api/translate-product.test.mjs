@@ -552,13 +552,18 @@ describe("POST /api/translate-product — portion sizes", () => {
     assert.equal(patch.translationSource.provider, "none");
   });
 
-  it("fills a language that has no portion yet", async () => {
+  it("fills a language that has no portion yet and fixes a unit written in the wrong script", async () => {
+    // bg/sr really did hold the Latin "330 ml" while uk held "330 мл": the menu
+    // showed two spellings of the same portion depending on the language.
     const doc = translated({ ro: "330ml", en: "330 ml", bg: "330 ml", sr: "330 ml" });
     behavior.fetch = async ({ query }) => (query.includes("{_id") ? doc : 0);
 
     const { json } = await post({ _id: doc._id }, { ip: nextIp() });
-    assert.deepEqual(json.translated, ["serving.uk"]);
-    assert.equal(log.commits.at(-1).value["serving.uk"], "330 мл");
+    assert.deepEqual(json.translated.sort(), ["serving.bg", "serving.sr", "serving.uk"]);
+    const patch = log.commits.at(-1).value;
+    assert.equal(patch["serving.uk"], "330 мл");
+    assert.equal(patch["serving.bg"], "330 мл", "Cyrillic locale, Cyrillic unit");
+    assert.equal(patch["serving.sr"], "330 мл");
   });
 
   it("does not spend the daily translation quota on a portion-only fix", async () => {

@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import { formatServing } from "@/lib/serving";
 import type { ItemIconName } from "@/lib/icons";
 
 export type Localized = Record<Locale, string>;
@@ -221,21 +222,21 @@ const RAW_CATEGORIES: Category[] = [
     name: l("Băuturi calde", "Hot drinks", "Топли напитки", "Топли напици", "Гарячі напої"),
     items: [
       {
-        id: "strudel-stroh", icon: "mulled", name: same("Strudel Stroh"), price: 22,
+        id: "strudel-stroh", icon: "mulled", name: same("Strudel Stroh"), price: 20,
         desc: d(
           "Băutură caldă cu rom Stroh și aromă de ștrudel cu mere.",
           "A warm drink with Stroh rum and apple-strudel spice.",
         ),
       },
       {
-        id: "hot-kafka", icon: "hot-glass", name: same("Hot Kafka"), price: 24,
+        id: "hot-kafka", icon: "hot-glass", name: same("Hot Kafka"), price: 22,
         desc: d(
           "Un preparat cald al casei, servit fierbinte. Întreabă barmanul despre ingrediente.",
           "A house warm drink, served hot. Ask the bartender about the ingredients.",
         ),
       },
       {
-        id: "amaretto-strudel", icon: "mulled", name: same("Amaretto Strudel"), price: 24,
+        id: "amaretto-strudel", icon: "mulled", name: same("Amaretto Strudel"), price: 22,
         desc: d(
           "Cald, cu amaretto și note de ștrudel cu mere.",
           "Warm, with amaretto and apple-strudel notes.",
@@ -436,7 +437,22 @@ const RAW_CATEGORIES: Category[] = [
 type ItemDetail = Pick<Item, "ingredients" | "allergens" | "nutrition" | "serving" | "abv">;
 
 const ing = (ro: string[], en: string[]): Partial<Record<Locale, string[]>> => ({ ro, en });
-const ml = (value: string): Partial<Localized> => ({ ro: value, en: value });
+
+/**
+ * The fallback is what a customer sees when the Sanity read fails, so a portion
+ * here must read like the real menu: the amount is the owner's, only the unit is
+ * mapped per language (`formatServing` — the same rule the webhook uses).
+ * Copying the Romanian text into `en`, as this used to do, printed "1 buc" on the
+ * English page, and emitting ro+en only printed the Latin "330 ml" on /bg, /sr and
+ * /uk whenever `servingFor` fell back to the Romanian value.
+ */
+const ml = (value: string): Partial<Localized> => ({
+  ro: value,
+  en: formatServing(value, "en") ?? value,
+  bg: formatServing(value, "bg") ?? value,
+  sr: formatServing(value, "sr") ?? value,
+  uk: formatServing(value, "uk") ?? value,
+});
 
 const DETAILS: Record<string, ItemDetail> = {
   // Cafea — apă + cafea; laptele aduce lactoza.
@@ -540,7 +556,7 @@ const DETAILS: Record<string, ItemDetail> = {
       ["rom Stroh", "suc de mere", "scorțișoară", "zahăr"],
       ["Stroh rum", "apple juice", "cinnamon", "sugar"],
     ),
-    serving: ml("200 ml"),
+    serving: ml("330 ml"),
     abv: 15,
     nutrition: { calories: 180, fat: 0, saturatedFat: 0, carbohydrates: 22, sugar: 21, protein: 0.2, salt: 0 },
   },
@@ -549,7 +565,7 @@ const DETAILS: Record<string, ItemDetail> = {
       ["băutură spirtoasă", "miere", "condimente calde", "fructe"],
       ["spirit", "honey", "warm spices", "fruit"],
     ),
-    serving: ml("200 ml"),
+    serving: ml("330 ml"),
     abv: 20,
     nutrition: { calories: 200, fat: 0, saturatedFat: 0, carbohydrates: 24, sugar: 23, protein: 0.3, salt: 0 },
   },
@@ -559,7 +575,7 @@ const DETAILS: Record<string, ItemDetail> = {
       ["amaretto", "apple juice", "cinnamon"],
     ),
     allergens: ["nuts"],
-    serving: ml("200 ml"),
+    serving: ml("330 ml"),
     abv: 12,
     nutrition: { calories: 175, fat: 0, saturatedFat: 0, carbohydrates: 21, sugar: 20, protein: 0.2, salt: 0 },
   },
