@@ -506,3 +506,162 @@ describe("POST /api/translate-product — malformed input", () => {
     assert.equal(patch.translationSource.nameHash, "");
   });
 });
+
+/**
+ * Portion sizes. The Romanian amount is the source of truth and only the unit is
+ * localized, so a "200 ml → 330 ml" edit has to reach all four languages without
+ * costing a provider call. Before this rule the route never looked at `serving`
+ * at all, and uk kept showing the old 200 мл for the strudels.
+ */
+describe("POST /api/translate-product — portion sizes", () => {
+  /** A document whose text is fully translated, so only `serving` can be stale. */
+  function translated(serving) {
+    return {
+      ...DOC,
+      name: { ro: DOC.name.ro, en: "Espresso Doppio", bg: "Еспресо Допио", sr: "Еспресо Допио", uk: "Еспресо Допіо" },
+      description: { ro: DOC.description.ro, en: "A short, intense coffee.", bg: "b", sr: "s", uk: "u" },
+      ingredients: { ro: DOC.ingredients.ro, en: ["coffee beans", "water"], bg: ["a", "b"], sr: ["c", "d"], uk: ["e", "f"] },
+      serving,
+      translationSource: {
+        hash: sourceHash(DOC),
+        nameHash: nameHash(DOC),
+        descriptionHash: descriptionHash(DOC),
+        ingredientsHash: ingredientsHash(DOC),
+      },
+    };
+  }
+
+  const CURRENT = { ro: "330 ml", en: "330 ml", bg: "330 мл", sr: "330 мл", uk: "330 мл" };
+
+  it("repairs a stale portion instead of leaving the old number in one language", async () => {
+    const doc = translated({ ...CURRENT, uk: "200 мл", bg: "200 мл" });
+    behavior.fetch = async ({ query }) => (query.includes("{_id") ? doc : 0);
+
+    const { status, json } = await post({ _id: doc._id }, { ip: nextIp() });
+
+    assert.equal(status, 200);
+    assert.equal(json.ok, true);
+    assert.deepEqual(json.translated.sort(), ["serving.bg", "serving.uk"]);
+    assert.equal(fetchFn.requests.length, 0, "a portion is mapped locally, never translated");
+
+    const patch = log.commits.at(-1).value;
+    assert.equal(patch["serving.uk"], "330 мл");
+    assert.equal(patch["serving.bg"], "330 мл");
+    assert.equal(patch["serving.en"], undefined, "an already-correct value is not rewritten");
+    assert.equal(patch["serving.ro"], undefined);
+    assert.equal(patch.translationSource.provider, "none");
+  });
+
+  it("fills a language that has no portion yet", async () => {
+    const doc = translated({ ro: "330ml", en: "330 ml", bg: "330 ml", sr: "330 ml" });
+    behavior.fetch = async ({ query }) => (query.includes("{_id") ? doc : 0);
+
+    const { json } = await post({ _id: doc._id }, { ip: nextIp() });
+    assert.deepEqual(json.translated, ["serving.uk"]);
+    assert.equal(log.commits.at(-1).value["serving.uk"], "330 мл");
+  });
+
+  it("does not spend the daily translation quota on a portion-only fix", async () => {
+    // The quota counter answers "already at the cap": a portion edit must not even
+    // ask, otherwise 120 portion edits would lock the menu out for a day.
+    const doc = translated({ ...CURRENT, uk: "200 мл" });
+    behavior.fetch = async ({ query }) => (query.includes("{_id") ? doc : 120);
+
+    const { status } = await post({ _id: doc._id }, { ip: nextIp() });
+    assert.equal(status, 200);
+    assert.equal(log.transactions.length, 0, "the daily counter is never touched");
+    assert.equal(log.commits.at(-1).value["serving.uk"], "330 мл");
+  });
+
+  it("is idempotent: a portion that already matches the Romanian amount is a no-op", async () => {
+    const doc = translated(CURRENT);
+    behavior.fetch = async ({ query }) => (query.includes("{_id") ? doc : 0);
+
+    const { status, json } = await post({ _id: doc._id }, { ip: nextIp() });
+    assert.equal(status, 200);
+    assert.equal(json.skipped, "already translated");
+    assert.equal(log.commits.length, 0, "our own write must settle, not loop");
+  });
+
+  it("keeps a hand-written portion the Romanian one cannot contradict", async () => {
+    const doc = translated({ ro: "un pahar", en: "un pahar", bg: "една чаша", sr: "једна чаша", uk: "одна склянка" });
+    behavior.fetch = async ({ query }) => (query.includes("{_id") ? doc : 0);
+
+    const { json } = await post({ _id: doc._id }, { ip: nextIp() });
+    assert.equal(json.skipped, "already translated");
+    assert.equal(log.commits.length, 0);
+  });
+});
+
+/**
+ * Categories. The webhook filter used to match only `menuItem`, so a new section
+ * kept its Romanian title in the other four languages until somebody ran the
+ * backfill script by hand — which is exactly what happened to the section added
+ * while the menu was being reworked.
+ */
+describe("POST /api/translate-product — categories", () => {
+  const CATEGORY = {
+    _id: "5493f939-5be2-4e94-a0e8-0b73bdd1b7c2",
+    _type: "category",
+    title: { ro: "Bauturi calde fara alcool" },
+  };
+
+  function respondWith(doc) {
+    behavior.fetch = async ({ query }) => (query.includes("{_id") ? doc : 0);
+  }
+
+  it("translates a new category title into the four target languages", async () => {
+    respondWith(CATEGORY);
+    const { status, json } = await post({ _id: CATEGORY._id }, { ip: nextIp() });
+
+    assert.equal(status, 200);
+    assert.equal(json.ok, true);
+    assert.deepEqual(json.translated.sort(), ["title.bg", "title.en", "title.sr", "title.uk"]);
+
+    const patch = log.commits.at(-1).value;
+    assert.equal(patch["title.en"], "Bauturi calde fara alcool", "first letter capitalised again");
+    assert.equal(patch["title.uk"], "Bauturi calde fara alcool");
+    assert.equal("translationSource" in patch, false, "categories have no fingerprint field");
+    assert.equal("title" in patch, false, "written by path, never as a whole object");
+    // One call per locale, title only.
+    assert.deepEqual(fetchFn.requests.map((entry) => entry.to).sort(), ["bg", "en", "sr", "uk"]);
+    for (const entry of fetchFn.requests) assert.deepEqual(entry.texts, ["Bauturi calde fara alcool"]);
+  });
+
+  it("translates a note that still holds the Romanian text", async () => {
+    const doc = {
+      ...CATEGORY,
+      title: { ro: "Bere", en: "Beer", bg: "Бира", sr: "Пиво", uk: "Пиво" },
+      note: { ro: "Berea casei.", en: "Berea casei." },
+    };
+    respondWith(doc);
+    const { json } = await post({ _id: doc._id }, { ip: nextIp() });
+
+    assert.deepEqual(json.translated.sort(), ["note.bg", "note.en", "note.sr", "note.uk"]);
+    assert.equal(log.commits.at(-1).value["note.en"], "berea casei.");
+  });
+
+  it("keeps a title somebody already corrected", async () => {
+    const doc = {
+      ...CATEGORY,
+      title: { ro: "Bere", en: "Beers we like", bg: "Бира", sr: "Пиво", uk: "Пиво" },
+    };
+    respondWith(doc);
+    const { json } = await post({ _id: doc._id }, { ip: nextIp() });
+    assert.equal(json.skipped, "already translated");
+    assert.equal(log.commits.length, 0);
+    assert.equal(fetchFn.requests.length, 0);
+  });
+
+  it("answers 503 and writes nothing when the provider fails on every locale", async () => {
+    fetchFn = fakeAzure({ failFor: new Set(["en", "bg", "sr", "uk"]) });
+    globalThis.fetch = fetchFn;
+    respondWith(CATEGORY);
+
+    const { status, json } = await post({ _id: CATEGORY._id }, { ip: nextIp() });
+    assert.equal(status, 503);
+    assert.equal(json.ok, false);
+    assert.equal(json.failures.length, 4);
+    assert.equal(log.commits.length, 0, "an empty patch is not sent");
+  });
+});

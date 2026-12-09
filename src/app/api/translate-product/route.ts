@@ -1,6 +1,7 @@
 import { createClient } from "@sanity/client";
 import { clientKey, takeBurst, takeDaily } from "@/lib/rate-limit";
 import { revalidateMenu } from "@/lib/revalidate";
+import { servingPatchFor } from "@/lib/serving";
 import { descriptionHash, ingredientsHash, nameHash, sourceHash } from "@/lib/translation-source";
 import { isAuthorizedWebhook, webhookSecrets } from "@/lib/webhook-secret";
 import type { Locale } from "@/lib/i18n";
@@ -25,7 +26,8 @@ async function loadTranslator(): Promise<{ translate: TranslateFn; provider: str
 }
 
 /**
- * Translates a product into the other three languages when it is published.
+ * Translates a product — or a category — into the other four languages when it is
+ * published.
  *
  *   Sanity webhook (menuItem published) → POST /api/translate-product →
  *   Gemini → patch the same document
@@ -40,6 +42,11 @@ async function loadTranslator(): Promise<{ translate: TranslateFn; provider: str
  *  - writes by PATH ("description.bg"), never by re-sending the whole object, so
  *    a concurrent edit in the Studio cannot be reverted by a stale copy.
  *
+ * Portion sizes ("330 ml") are the exception to the provider path: the amount is
+ * copied from the Romanian field and only the unit is localized, locally (see
+ * lib/serving.ts). A portion edit therefore costs no translation quota and can
+ * never come back carrying the previous number.
+ *
  * After a successful write the menu pages are revalidated on demand, so a
  * translation lands in seconds rather than on the next 60 s ISR tick.
  */
@@ -51,9 +58,13 @@ const LOCALES: Locale[] = ["en", "bg", "sr", "uk"];
 
 type Doc = {
   _id: string;
+  _type?: string;
   name?: Partial<Record<Locale, string>>;
+  title?: Partial<Record<Locale, string>>;
+  note?: Partial<Record<Locale, string>>;
   description?: Partial<Record<Locale, string>>;
   ingredients?: Partial<Record<Locale, string[]>>;
+  serving?: Partial<Record<Locale, string>>;
   translationSource?: {
     hash?: string | null;
     nameHash?: string | null;
@@ -84,6 +95,110 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
     status,
     headers: { "cache-control": "no-store", ...headers },
   });
+}
+
+type Writer = ReturnType<typeof createClient>;
+
+/**
+ * Categories are section headings — a title plus an optional note — not products:
+ * no portion, no fingerprints. Until now the webhook filter only matched
+ * `menuItem`, so a newly created section kept its Romanian title in the other
+ * four languages until somebody remembered to run the backfill script.
+ *
+ * A category has no translationSource, so the comparison is the state: a field is
+ * translated only when it is empty or still holds the Romanian text verbatim.
+ * A real translation is never byte-identical, so re-runs settle on their own.
+ */
+async function translateCategory(doc: Doc, writer: Writer, id: string): Promise<Response> {
+  const pending = LOCALES.map((locale) => {
+    const slots: Array<{ path: string; source: string }> = [];
+    for (const field of ["title", "note"] as const) {
+      const source = (doc[field]?.ro ?? "").trim();
+      if (source === "") continue;
+      const current = (doc[field]?.[locale] ?? "").trim();
+      if (current !== "" && current !== source) continue;
+      slots.push({ path: `${field}.${locale}`, source });
+    }
+    return { locale, slots };
+  }).filter((entry) => entry.slots.length > 0);
+
+  if (pending.length === 0) return json({ ok: true, id, skipped: "already translated" });
+
+  const daily = await takeDaily(writer, "translate", DAILY_MAX);
+  if (!daily.ok) {
+    return json(
+      { ok: false, error: "daily translation limit reached" },
+      429,
+      { "retry-after": String(daily.retryAfter) },
+    );
+  }
+
+  const { translate: translateTexts } = await loadTranslator();
+  const patch: Record<string, unknown> = {};
+  const failures: string[] = [];
+
+  for (const { locale, slots } of pending) {
+    const input = slots.map((slot) => slot.source);
+    try {
+      const translated = await translateTexts(input, locale);
+      if (translated.length !== input.length) {
+        throw new Error(`expected ${input.length} strings, got ${translated.length}`);
+      }
+      if (translated.some((value) => value.trim() === "")) {
+        throw new Error("provider returned an empty translation");
+      }
+      slots.forEach((slot, index) => {
+        const value = translated[index] ?? "";
+        patch[slot.path] = slot.path.startsWith("title.") ? capitalized(value) : value;
+      });
+    } catch (error) {
+      failures.push(`${locale}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  return commitAndRespond(writer, id, patch, failures);
+}
+
+/** One commit, one cache purge, one response shape for both document kinds. */
+async function commitAndRespond(
+  writer: Writer,
+  id: string,
+  patch: Record<string, unknown>,
+  failures: string[],
+): Promise<Response> {
+  const complete = failures.length === 0;
+
+  if (Object.keys(patch).length === 0 && !complete) {
+    // Nothing landed and something failed: no write, 503 so Sanity retries.
+    return json({ ok: false, id, failures }, 503);
+  }
+
+  // Sync on purpose: the webhook for this very write arrives moments later, and
+  // with an async commit it would read the document before the fingerprints
+  // landed and translate everything a second time.
+  await writer.patch(id).set(patch).commit({ visibility: "sync" });
+
+  // Push the fresh text to the cached pages immediately: the next visitor sees
+  // the translation instead of waiting for the 60 s ISR window. Route Handlers
+  // defer the regeneration to the next visit, which is what we want here.
+  try {
+    revalidateMenu();
+  } catch (error) {
+    console.warn("[translate] revalidate failed", error);
+  }
+
+  return json(
+    {
+      ok: complete,
+      id,
+      translated: Object.keys(patch).filter((key) => key !== "translationSource"),
+      ...(failures.length > 0 ? { failures } : {}),
+    },
+    // A partial run must not look like success: Sanity reads a 2xx as "delivered"
+    // and stops retrying, leaving the failed locale untranslated until somebody
+    // edits the document again.
+    complete ? 200 : 503,
+  );
 }
 
 const BURST_MAX = 12;
@@ -145,13 +260,20 @@ export async function POST(request: Request) {
   });
 
   const doc = await readClient.fetch<Doc | null>(
-    `*[_id == $id][0]{_id, name, description, ingredients, translationSource}`,
+    `*[_id == $id][0]{_id, _type, name, description, ingredients, serving, title, note, translationSource}`,
     { id },
   );
 
   if (!doc) return json({ ok: true, skipped: "not found (deleted or unpublished)" });
 
-  if (!doc.name?.ro && !doc.description?.ro && !doc.ingredients?.ro?.length) {
+  if (doc._type === "category") return translateCategory(doc, writer, id);
+
+  if (
+    !doc.name?.ro &&
+    !doc.description?.ro &&
+    !doc.ingredients?.ro?.length &&
+    !doc.serving?.ro
+  ) {
     return json({ ok: true, skipped: "no romanian text to translate from" });
   }
 
@@ -180,7 +302,18 @@ export async function POST(request: Request) {
   const ingredientsStale =
     (doc.ingredients?.ro ?? []).length > 0 && stored?.ingredientsHash !== currentIngredientsHash;
 
-  if (!nameStale && !descriptionStale && !ingredientsStale) {
+  // Portion sizes are compared, not fingerprinted: the stored value itself says
+  // whether it still carries the Romanian amount. That is what repairs a document
+  // whose translated portion went stale before this rule existed (ro 330 ml,
+  // uk 200 мл) instead of waiting for somebody to clear the field by hand.
+  const servingPatch: Record<string, string> = {};
+  for (const locale of LOCALES) {
+    const value = servingPatchFor(doc.serving?.ro, doc.serving?.[locale], locale);
+    if (value !== undefined) servingPatch[`serving.${locale}`] = value;
+  }
+  const servingStale = Object.keys(servingPatch).length > 0;
+
+  if (!nameStale && !descriptionStale && !ingredientsStale && !servingStale) {
     // Either this is our own write coming back through the webhook, or nothing
     // translatable changed since the last run — the loop stops here.
     return json({ ok: true, skipped: "already translated", hash });
@@ -188,20 +321,27 @@ export async function POST(request: Request) {
 
   // Global cap shared by every instance: 120 translated publishes per day is far
   // above a real menu's edit rate, but bounds the cost of a leaked secret. Charged
-  // only once a run will really call the provider: a publish that changes a price
-  // (or comes back as our own echo) must not spend the day's budget.
-  const daily = await takeDaily(writer, "translate", DAILY_MAX);
-  if (!daily.ok) {
-    return json(
-      { ok: false, error: "daily translation limit reached" },
-      429,
-      { "retry-after": String(daily.retryAfter) },
-    );
+  // only once a run will really call the provider: a publish that changes a price,
+  // comes back as our own echo, or only fixes a portion size costs nothing.
+  const needsProvider = nameStale || descriptionStale || ingredientsStale;
+  if (needsProvider) {
+    const daily = await takeDaily(writer, "translate", DAILY_MAX);
+    if (!daily.ok) {
+      return json(
+        { ok: false, error: "daily translation limit reached" },
+        429,
+        { "retry-after": String(daily.retryAfter) },
+      );
+    }
   }
 
-  const { translate: translateTexts, provider } = await loadTranslator();
+  // Never called when only a portion changed: `slots` stays empty for every
+  // locale in that case, so the loop below never reaches it.
+  const { translate: translateTexts, provider } = needsProvider
+    ? await loadTranslator()
+    : { translate: async (): Promise<string[]> => [], provider: "none" };
 
-  const patch: Record<string, unknown> = {};
+  const patch: Record<string, unknown> = { ...servingPatch };
   const failures: string[] = [];
 
   for (const locale of LOCALES) {
@@ -273,30 +413,5 @@ export async function POST(request: Request) {
     status: complete ? "ok" : failures.join(" | ").slice(0, 200),
   };
 
-  // Sync on purpose: the webhook for this very write arrives moments later, and
-  // with an async commit it would read the document before the fingerprints
-  // landed and translate everything a second time.
-  await writer.patch(id).set(patch).commit({ visibility: "sync" });
-
-  // Push the fresh text to the cached pages immediately: the next visitor sees
-  // the translation instead of waiting for the 60 s ISR window. Route Handlers
-  // defer the regeneration to the next visit, which is what we want here.
-  try {
-    revalidateMenu();
-  } catch (error) {
-    console.warn("[translate] revalidate failed", error);
-  }
-
-  return json(
-    {
-      ok: complete,
-      id,
-      translated: Object.keys(patch).filter((key) => key !== "translationSource"),
-      ...(failures.length > 0 ? { failures } : {}),
-    },
-    // A partial run must not look like success: Sanity reads a 2xx as "delivered"
-    // and stops retrying, leaving the failed locale untranslated until somebody
-    // edits the product again.
-    complete ? 200 : 503,
-  );
+  return commitAndRespond(writer, id, patch, failures);
 }

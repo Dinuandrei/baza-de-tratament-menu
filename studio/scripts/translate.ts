@@ -15,6 +15,7 @@
  * the second run is a no-op.
  */
 import { getCliClient } from "sanity/cli";
+import { servingPatchFor } from "../../src/lib/serving";
 import { BRANDS } from "../../src/lib/translate";
 import {
   descriptionHash,
@@ -106,26 +107,12 @@ const capitalize = (value: string) =>
   value.trim() === "" ? value : value.trim().charAt(0).toUpperCase() + value.trim().slice(1);
 
 /**
- * Portion strings are a number plus a unit ("330 ml", "1 buc"). A machine
- * translator turns them into prose, so the unit is mapped locally instead.
+ * Portion strings ("330 ml", "1 buc") are a number plus a unit: the amount is
+ * copied from the Romanian field and the unit is mapped locally, so no provider
+ * ever sees them (src/lib/serving.ts — the same rule the publish webhook uses).
+ * `servingPatchFor` also decides whether a locale still needs anything: an
+ * existing "330 мл" against a Romanian "330 ml" is done, a "200 мл" is not.
  */
-const SERVING_UNITS: Record<Locale, Record<string, string>> = {
-  ro: { ml: "ml", g: "g", buc: "buc" },
-  en: { ml: "ml", g: "g", buc: "pc" },
-  bg: { ml: "мл", g: "г", buc: "бр" },
-  sr: { ml: "мл", g: "г", buc: "ком" },
-  uk: { ml: "мл", g: "г", buc: "шт" },
-};
-
-function servingText(source: string | undefined, locale: Locale): string | undefined {
-  const value = (source ?? "").trim();
-  if (!value) return undefined;
-  const match = value.match(/^(\d+(?:[.,]\d+)?)\s*([A-Za-zăâîșț]+)$/i);
-  if (!match) return value;
-  const unit = SERVING_UNITS[locale][match[2].toLowerCase()] ?? match[2];
-  return `${match[1]} ${unit}`;
-}
-
 async function main() {
   const docs = await client.fetch<Doc[]>(QUERY);
   console.log(`${docs.length} products, targets: ${TARGET_LOCALES.join(", ")}`);
@@ -161,9 +148,9 @@ async function main() {
   for (const doc of docs) {
     for (const locale of TARGET_LOCALES) {
       const nameMissing = (doc.name?.ro ?? "").trim() !== "" && !(doc.name?.[locale] ?? "").trim();
-      const servingMissing =
-        (doc.serving?.ro ?? "").trim() !== "" && !(doc.serving?.[locale] ?? "").trim();
-      if (!nameMissing && !servingMissing && !needsTranslation(doc, locale)) continue;
+      const servingStale =
+        servingPatchFor(doc.serving?.ro, doc.serving?.[locale], locale) !== undefined;
+      if (!nameMissing && !servingStale && !needsTranslation(doc, locale)) continue;
       jobs.push({
         id: doc._id,
         locale,
@@ -289,11 +276,13 @@ async function main() {
       touch(id)[`ingredients.${locale}`] = list;
     }
 
-    // Serving sizes are units, not prose: map them locally, no provider call.
+    // Serving sizes are units, not prose: mapped locally, no provider call. A
+    // portion that went stale (ro 330 ml, uk still 200 мл) is repaired here too,
+    // not just an empty one.
     for (const job of localeJobs) {
       const doc = docs.find((entry) => entry._id === job.id);
-      const serving = servingText(doc?.serving?.ro, locale);
-      if (serving) touch(job.id)[`serving.${locale}`] = serving;
+      const serving = servingPatchFor(doc?.serving?.ro, doc?.serving?.[locale], locale);
+      if (serving !== undefined) touch(job.id)[`serving.${locale}`] = serving;
     }
 
     const transaction = client.transaction();

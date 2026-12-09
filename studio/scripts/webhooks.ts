@@ -70,7 +70,9 @@ const SPECS = [
   {
     name: 'translate-product-on-publish',
     url: `${SITE}/api/translate-product`,
-    filter: '_type == "menuItem" && !(_id in path("drafts.**"))',
+    // Categories are section headings: a new one used to stay Romanian in the
+    // other four languages until the backfill script was run by hand.
+    filter: '_type in ["menuItem", "category"] && !(_id in path("drafts.**"))',
     rule: { on: ['create', 'update'] },
   },
   {
