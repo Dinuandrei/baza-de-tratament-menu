@@ -395,18 +395,22 @@ function MenuItem({
         </span>
 
         <span className="flex min-w-0 flex-1 items-baseline gap-2">
-          <span className="min-w-0 text-[15px] font-semibold leading-snug text-white/95">
-            {item.name[locale]}
-            {item.tags?.length ? <TagChips tags={item.tags} locale={locale} /> : null}
+          {/* Name block: the “details” cue lives here, directly under the name,
+              so it reads as part of the product rather than the price. */}
+          <span className="min-w-0">
+            <span className="block text-[15px] font-semibold leading-snug text-white/95">
+              {item.name[locale]}
+              {item.tags?.length ? <TagChips tags={item.tags} locale={locale} /> : null}
+            </span>
+            <span className="mt-0.5 block text-[9px] font-bold uppercase leading-none tracking-[0.14em] text-muted underline decoration-dotted decoration-muted/60 underline-offset-2">
+              {t.details[locale]}
+            </span>
           </span>
 
           <span aria-hidden className="mb-1 h-px flex-1 border-b border-dotted border-line" />
 
-          <span className="flex shrink-0 flex-col items-end">
+          <span className="shrink-0">
             <Price price={item.price} locale={locale} />
-            <span className="mt-0.5 text-[9px] font-bold uppercase leading-none tracking-[0.14em] text-muted underline decoration-dotted decoration-muted/60 underline-offset-2">
-              {t.details[locale]}
-            </span>
           </span>
         </span>
       </button>
