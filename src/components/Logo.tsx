@@ -20,18 +20,21 @@ export function Logo({ size = "sm", className = "" }: LogoProps) {
       ? "h-[92px] min-[380px]:h-[110px] sm:h-[147px]"
       : size === "md"
         ? "h-14"
-        : "h-10 min-[360px]:h-12 min-[390px]:h-14 sm:h-20";
+        : "h-[42px] min-[360px]:h-[52px] min-[390px]:h-[60px] sm:h-20";
 
   // Width follows height through the artwork's ratio (1200:376), so `sizes` can
-  // state it outright. Without it next/image offers only the 1200w and 3840w
-  // variants and a phone downloads 35 KB of logo where 13 KB would do — the logo
-  // is the LCP element on every page.
+  // state it outright. The numbers MUST be the rendered widths (h × 3.19): with
+  // them understated the browser picked a variant smaller than the slot and the
+  // sticker came out soft on every phone — e.g. 102px served into a 141px box.
+  // Without `sizes` at all next/image offers only the 1200w and 3840w variants
+  // and a phone downloads 35 KB where 13 KB would do; the logo is the LCP
+  // element on every page.
   const sizes =
     size === "lg"
       ? "(max-width: 380px) 294px, (max-width: 640px) 351px, 470px"
       : size === "md"
         ? "179px"
-        : "(max-width: 360px) 102px, (max-width: 390px) 153px, (max-width: 640px) 179px, 260px";
+        : "(max-width: 359px) 134px, (max-width: 389px) 166px, (max-width: 639px) 191px, 256px";
 
   return (
     <Image
