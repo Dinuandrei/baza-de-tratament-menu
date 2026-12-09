@@ -28,7 +28,7 @@ function TagChips({ tags, locale }: { tags: Tag[]; locale: Locale }) {
         return (
           <span
             key={tag}
-            className="rounded-full border border-brand/50 px-2 py-[2px] text-[10px] font-black uppercase leading-none tracking-wider text-brand-soft"
+            className="rounded-full border border-brand/50 px-2 py-[2px] text-[clamp(10.5px,2.9vw,12.5px)] font-black uppercase leading-none tracking-wider text-brand-soft"
           >
             {label}
           </span>
@@ -60,16 +60,16 @@ function formatPrice(value: number, locale: Locale): string {
 function Price({ price, locale }: { price?: number; locale: Locale }) {
   if (typeof price === "number") {
     return (
-      <span className="shrink-0 text-[18px] font-black tabular-nums text-brand">
+      <span className="shrink-0 text-[clamp(19px,5.4vw,23px)] font-black tabular-nums text-brand">
         {formatPrice(price, locale)}
-        <span className="ml-1 text-[11px] font-bold uppercase tracking-wider text-muted">lei</span>
+        <span className="ml-1 text-[clamp(11.5px,3.1vw,13.5px)] font-bold uppercase tracking-wider text-muted">lei</span>
       </span>
     );
   }
 
   return (
     <span
-      className="shrink-0 text-sm font-bold uppercase tracking-wider text-muted/70"
+      className="shrink-0 text-[clamp(16px,4.2vw,18px)] font-bold uppercase tracking-wider text-muted/70"
       title={t.priceOnRequest[locale]}
     >
       —
@@ -93,7 +93,7 @@ function Section({
 }) {
   return (
     <details open={defaultOpen} className="group border-t border-line/70 first:border-t-0">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-[12px] font-black uppercase tracking-wider text-brand-soft [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-[clamp(12.5px,3.5vw,15px)] font-black uppercase tracking-wider text-brand-soft [&::-webkit-details-marker]:hidden">
         {title}
         <span
           aria-hidden="true"
@@ -102,7 +102,7 @@ function Section({
           ⌄
         </span>
       </summary>
-      <div className="pb-3 text-[15px] leading-relaxed text-muted">{children}</div>
+      <div className="pb-3 text-[clamp(16px,4.5vw,18px)] leading-relaxed text-muted">{children}</div>
     </details>
   );
 }
@@ -117,11 +117,11 @@ function AllergenPills({ ids, locale }: { ids: string[]; locale: Locale }) {
         return (
           <li
             key={id}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2/60 py-1 pl-1 pr-2.5 text-[12px] font-semibold text-white/80"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2/60 py-1 pl-1 pr-2.5 text-[clamp(12.5px,3.5vw,15px)] font-semibold text-white/80"
           >
             <span
               aria-hidden="true"
-              className="grid h-5 w-5 place-items-center rounded-full bg-brand/20 text-[10px] font-black text-brand-soft"
+              className="grid h-5 w-5 place-items-center rounded-full bg-brand/20 text-[clamp(10.5px,2.9vw,12.5px)] font-black text-brand-soft"
             >
               {meta.code}
             </span>
@@ -163,7 +163,7 @@ function NutritionTable({
   return (
     <div>
       {(serving || abv !== undefined) && (
-        <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold uppercase tracking-wider text-muted/80">
+        <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[clamp(12.5px,3.5vw,15px)] font-bold uppercase tracking-wider text-muted/80">
           {serving ? (
             <span>
               {t.serving[locale]}: <span className="text-white/80">{serving}</span>
@@ -189,7 +189,7 @@ function NutritionTable({
               </div>
             ))}
           </dl>
-          <p className="mt-1.5 text-[11px] uppercase tracking-wider text-muted/60">
+          <p className="mt-1.5 text-[clamp(11.5px,3.1vw,13.5px)] uppercase tracking-wider text-muted/60">
             {t.perServing[locale]}
           </p>
         </>
@@ -312,7 +312,7 @@ function DetailsDialog({
           type="button"
           onClick={onClose}
           aria-label={t.close[locale]}
-          className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-ink/70 text-lg leading-none text-white/80 backdrop-blur-sm transition-colors hover:border-brand/60 hover:text-white"
+          className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-ink/70 text-xl leading-none text-white/80 backdrop-blur-sm transition-colors hover:border-brand/60 hover:text-white"
         >
           ×
         </button>
@@ -320,7 +320,7 @@ function DetailsDialog({
 
       <div className="product-body min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id={titleId} className="text-xl font-black leading-tight text-white">
+          <h2 id={titleId} className="text-[clamp(21px,5.8vw,26px)] font-black leading-tight text-white">
             {item.name[locale]}
             {item.tags?.length ? <TagChips tags={item.tags} locale={locale} /> : null}
           </h2>
@@ -328,7 +328,7 @@ function DetailsDialog({
         </div>
 
         {desc ? (
-          <p className="mt-3 rounded-2xl border border-line/80 bg-surface-2/70 px-4 py-3 text-[16px] leading-relaxed text-white/85">
+          <p className="mt-3 rounded-2xl border border-line/80 bg-surface-2/70 px-4 py-3 text-[clamp(17px,4.8vw,20px)] leading-relaxed text-white/85">
             {desc}
           </p>
         ) : null}
@@ -352,7 +352,7 @@ function DetailsDialog({
             {item.allergens && item.allergens.length > 0 ? (
               <>
                 <AllergenPills ids={item.allergens} locale={locale} />
-                <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                <p className="mt-2 text-[clamp(11.5px,3.1vw,13.5px)] leading-relaxed text-muted">
                   {t.allergenNote[locale]}
                 </p>
               </>
@@ -402,11 +402,11 @@ function MenuItem({
           {/* Name block: the “details” cue lives here, directly under the name,
               so it reads as part of the product rather than the price. */}
           <span className="min-w-0">
-            <span className="block text-[16px] font-semibold leading-snug text-white/95">
+            <span className="block text-[clamp(17px,5.1vw,21px)] font-semibold leading-snug text-white/95">
               {item.name[locale]}
               {item.tags?.length ? <TagChips tags={item.tags} locale={locale} /> : null}
             </span>
-            <span className="mt-1 block text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-muted underline decoration-dotted decoration-muted/60 underline-offset-2">
+            <span className="mt-1 block text-[clamp(11.5px,3vw,13px)] font-bold uppercase leading-none tracking-[0.1em] text-muted underline decoration-dotted decoration-muted/60 underline-offset-2">
               {t.details[locale]}
             </span>
           </span>
@@ -491,13 +491,13 @@ export function MenuList({ categories, locale }: { categories: Category[]; local
               {/* min-w-0 + overflow-wrap: as a flex child the heading keeps its
                   min-content width, so a long uppercase name ("BĂUTURI CALDE")
                   pushed the page sideways at 200% zoom instead of wrapping. */}
-              <h2 className="min-w-0 break-words text-xl font-black uppercase tracking-tight text-white sm:text-2xl">
+              <h2 className="min-w-0 break-words text-[clamp(21px,6.2vw,28px)] font-black uppercase tracking-tight text-white">
                 {category.name[locale]}
               </h2>
             </header>
 
             {category.note ? (
-              <p className="mt-2 text-sm text-muted">
+              <p className="mt-2 text-[clamp(15px,4.1vw,17px)] text-muted">
                 {category.note[locale] ?? category.note.ro}
               </p>
             ) : null}

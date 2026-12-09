@@ -83,7 +83,7 @@ export default async function MenuPage({ params }: { params: Promise<{ lang: str
             <Logo />
           </Link>
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-            <span className="hidden text-[11px] font-bold uppercase tracking-[0.2em] text-muted sm:block">
+            <span className="hidden text-[clamp(12px,3.1vw,13.5px)] font-bold uppercase tracking-[0.2em] text-muted sm:block">
               {t.language[lang]}
             </span>
             <LanguageSwitcher current={lang} />
@@ -98,12 +98,12 @@ export default async function MenuPage({ params }: { params: Promise<{ lang: str
 
       <main id="meniu" className="mx-auto max-w-3xl px-4 pb-16 pt-6">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl">
+          <h1 className="text-[clamp(30px,7.8vw,42px)] font-black uppercase tracking-tight">
             {t.menu[lang]}
           </h1>
           <Link
             href="/"
-            className="flex min-h-9 shrink-0 items-center rounded-full border border-line px-3 text-[11px] font-bold uppercase tracking-widest text-muted transition-colors hover:border-brand/60 hover:text-white"
+            className="flex min-h-9 shrink-0 items-center rounded-full border border-line px-3 text-[clamp(12px,3.1vw,13.5px)] font-bold uppercase tracking-widest text-muted transition-colors hover:border-brand/60 hover:text-white"
           >
             {t.back[lang]}
           </Link>
@@ -113,8 +113,8 @@ export default async function MenuPage({ params }: { params: Promise<{ lang: str
 
         <footer className="mt-10 flex flex-col items-center gap-3 border-t border-line pt-6 text-center">
           <Logo size="md" />
-          <p className="max-w-xs text-xs leading-relaxed text-muted">{t.pricesNote[lang]}</p>
-          <p className="text-[11px] uppercase tracking-[0.25em] text-muted/50">
+          <p className="max-w-xs text-[clamp(13px,3.3vw,15px)] leading-relaxed text-muted">{t.pricesNote[lang]}</p>
+          <p className="text-[clamp(12px,3.1vw,13.5px)] uppercase tracking-[0.25em] text-muted/50">
             {locales.map((l) => `/${l}`).join(" · ")}
           </p>
         </footer>

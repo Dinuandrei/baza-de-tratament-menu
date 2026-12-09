@@ -13,7 +13,7 @@ export default function Home() {
         <Logo size="lg" />
         {/* The page's real heading: axe flags a document with no h1, and the
             tagline is what the eye lands on below the artwork anyway. */}
-        <h1 className="px-4 text-center text-xs font-bold uppercase tracking-[0.3em] text-muted">
+        <h1 className="px-4 text-center text-[clamp(13px,3.3vw,15px)] font-bold uppercase tracking-[0.3em] text-muted">
           meniu digital · digital menu
         </h1>
       </header>
@@ -24,7 +24,7 @@ export default function Home() {
         <LanguageWheel />
       </div>
 
-      <p className="absolute bottom-5 text-[11px] uppercase tracking-[0.25em] text-muted/60">
+      <p className="absolute bottom-5 text-[clamp(12px,3.1vw,13.5px)] uppercase tracking-[0.25em] text-muted/60">
         #baza_de_tratament
       </p>
     </main>
